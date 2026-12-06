@@ -180,7 +180,7 @@ fun MyApplicationTheme(
     CompositionLocalProvider(LocalAppColors provides appColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = if (isExpressive) ExpressiveTypography else Typography,
             content = content
         )
     }

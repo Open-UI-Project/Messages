@@ -14,6 +14,19 @@ class SmsStatusReceiver : BroadcastReceiver() {
 
         when (action) {
             ACTION_SMS_SENT -> {
+                val token = intent.getIntExtra(EXTRA_TOKEN, -1)
+                val partIndex = intent.getIntExtra(EXTRA_PART_INDEX, 0)
+                val partCount = intent.getIntExtra(EXTRA_PART_COUNT, 1)
+                if (token >= 0) {
+                    SmsSendStatusBus.publish(
+                        SmsSendStatus(
+                            token = token,
+                            partIndex = partIndex,
+                            resultCode = resultCode,
+                            partCount = partCount
+                        )
+                    )
+                }
                 when (resultCode) {
                     Activity.RESULT_OK -> {
                         Log.d(TAG, "SMS successfully sent")
@@ -52,5 +65,8 @@ class SmsStatusReceiver : BroadcastReceiver() {
         private const val TAG = "SmsStatusReceiver"
         const val ACTION_SMS_SENT = "org.openui.sms.sms.ACTION_SMS_SENT"
         const val ACTION_SMS_DELIVERED = "org.openui.sms.sms.ACTION_SMS_DELIVERED"
+        const val EXTRA_TOKEN = "org.openui.sms.extra.SMS_TOKEN"
+        const val EXTRA_PART_INDEX = "org.openui.sms.extra.SMS_PART_INDEX"
+        const val EXTRA_PART_COUNT = "org.openui.sms.extra.SMS_PART_COUNT"
     }
 }

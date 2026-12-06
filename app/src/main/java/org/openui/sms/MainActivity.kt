@@ -141,13 +141,18 @@ class MainActivity : ComponentActivity() {
             var address = intent.getStringExtra("address")
             if (address.isNullOrBlank() && uri != null) {
                 val scheme = uri.scheme?.lowercase()
-                if (scheme == "sms" || scheme == "smsto" || scheme == "mms" || scheme == "mmsto") {
+                if (scheme == "sms" || scheme == "smsto") {
                     address = uri.schemeSpecificPart?.substringBefore("?")
                 }
             }
             if (!address.isNullOrBlank()) {
                 val clean = Uri.decode(address).trim()
-                viewModel.openThreadForNumber(clean)
+                val threadId = intent.getLongExtra("thread_id", -1L)
+                if (threadId > 0) {
+                    viewModel.openThreadForId(threadId, clean)
+                } else {
+                    viewModel.openThreadForNumber(clean)
+                }
             }
         }
     }
@@ -685,7 +690,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                 },
                                 label = { Text(conversationsLabel) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.primaryBrand.copy(alpha = 0.2f),
+                                    indicatorColor = colors.cardElevated,
                                     selectedIconColor = colors.primaryBrand,
                                     selectedTextColor = colors.primaryBrand,
                                     unselectedIconColor = colors.textSecondary,
@@ -700,7 +705,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                 },
                                 label = { Text(contactsLabel) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.primaryBrand.copy(alpha = 0.2f),
+                                    indicatorColor = colors.cardElevated,
                                     selectedIconColor = colors.primaryBrand,
                                     selectedTextColor = colors.primaryBrand,
                                     unselectedIconColor = colors.textSecondary,
@@ -719,7 +724,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                 onClick = { showNewSmsDialog = true },
                                 containerColor = colors.primaryBrand,
                                 contentColor = colors.onAccent,
-                                shape = RoundedCornerShape(18.dp)
+                                shape = RoundedCornerShape(20.dp)
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.new_sms_title))
                             }

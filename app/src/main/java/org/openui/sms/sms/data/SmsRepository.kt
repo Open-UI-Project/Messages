@@ -1,10 +1,13 @@
 package org.openui.sms.sms.data
 
+import android.app.Activity
 import android.app.PendingIntent
+import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
@@ -15,6 +18,8 @@ import android.provider.Telephony
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.collection.LruCache
+import androidx.core.content.ContextCompat
+import org.openui.sms.R
 import org.openui.sms.contacts.data.ContactManager
 import org.openui.sms.contacts.model.CallLogItem
 import org.openui.sms.contacts.model.CallType
@@ -22,15 +27,21 @@ import org.openui.sms.contacts.model.ContactItem
 import org.openui.sms.sms.model.MessageBoxType
 import org.openui.sms.sms.model.SmsConversation
 import org.openui.sms.sms.model.SmsMessage
+import org.openui.sms.sms.receiver.SmsSendStatusBus
 import org.openui.sms.sms.receiver.SmsStatusReceiver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 import android.provider.CallLog
 
@@ -38,6 +49,7 @@ interface SmsRepository {
     fun getConversations(): Flow<List<SmsConversation>>
     fun getMessagesForThread(threadId: Long): Flow<List<SmsMessage>>
     suspend fun sendSms(recipient: String, body: String): Result<Unit>
+    suspend fun findThreadIdForAddress(address: String): Long?
     suspend fun markThreadAsRead(threadId: Long): Boolean
     suspend fun markAllAsRead(): Boolean
     suspend fun deleteMessage(messageId: Long): Boolean
@@ -50,6 +62,7 @@ interface SmsRepository {
 class DefaultSmsRepository(private val context: Context) : SmsRepository {
 
     private val contentResolver: ContentResolver = context.contentResolver
+    private val sendToken = AtomicInteger(1)
 
     override fun getConversations(): Flow<List<SmsConversation>> = callbackFlow {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -399,36 +412,77 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
         }
     }
 
+    override suspend fun findThreadIdForAddress(address: String): Long? = withContext(Dispatchers.IO) {
+        if (address.isBlank()) return@withContext null
+        try {
+            contentResolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(Telephony.Sms.THREAD_ID),
+                "${Telephony.Sms.ADDRESS} = ?",
+                arrayOf(address),
+                "${Telephony.Sms.DATE} DESC"
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    if (id > 0) return@withContext id
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error resolving thread by address", e)
+        }
+
+        // Fallback for differently formatted numbers: compare the last 7 digits.
+        val digits = address.filter { it.isDigit() }
+        val suffix = if (digits.length >= 7) digits.takeLast(7) else digits
+        if (suffix.length < 7) return@withContext null
+        try {
+            contentResolver.query(
+                Telephony.Sms.CONTENT_URI,
+                arrayOf(Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS),
+                null,
+                null,
+                "${Telephony.Sms.DATE} DESC LIMIT 200"
+            )?.use { cursor ->
+                val threadIdx = cursor.getColumnIndex(Telephony.Sms.THREAD_ID)
+                val addressIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+                if (threadIdx == -1 || addressIdx == -1) return@withContext null
+                while (cursor.moveToNext()) {
+                    val candidate = cursor.getString(addressIdx)?.filter { it.isDigit() } ?: continue
+                    if (candidate.length >= 7 && candidate.takeLast(7) == suffix) {
+                        val id = cursor.getLong(threadIdx)
+                        if (id > 0) return@withContext id
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error resolving thread by normalized address", e)
+        }
+        null
+    }
+
+
     override suspend fun sendSms(recipient: String, body: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.getSystemService(SmsManager::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                SmsManager.getDefault()
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                return@withContext Result.failure(Exception(context.getString(R.string.sms_error_permission)))
+            }
+            val smsManager = createSmsManager()
+                ?: return@withContext Result.failure(Exception(context.getString(R.string.sms_error_no_sim)))
+            val destination = normalizeRecipient(recipient)
+            if (destination.isBlank()) {
+                return@withContext Result.failure(Exception(context.getString(R.string.sms_error_generic)))
+            }
+            val parts = smsManager.divideMessage(body)
+            if (parts.isNullOrEmpty()) {
+                return@withContext Result.failure(Exception(context.getString(R.string.sms_error_generic)))
             }
 
-            if (smsManager == null) {
-                return@withContext Result.failure(Exception("SmsManager is not available"))
+            val token = sendToken.incrementAndGet()
+            val results = sendParts(smsManager, destination, parts, token)
+            val failedCode = results.firstOrNull { it != Activity.RESULT_OK }
+            if (failedCode != null) {
+                return@withContext Result.failure(Exception(sendErrorMessage(failedCode)))
             }
-
-            val sentIntent = PendingIntent.getBroadcast(
-                context,
-                1,
-                Intent(context, SmsStatusReceiver::class.java)
-                    .setAction(SmsStatusReceiver.ACTION_SMS_SENT),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val deliveredIntent = PendingIntent.getBroadcast(
-                context,
-                2,
-                Intent(context, SmsStatusReceiver::class.java)
-                    .setAction(SmsStatusReceiver.ACTION_SMS_DELIVERED),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            smsManager.sendTextMessage(recipient, null, body, sentIntent, deliveredIntent)
 
             try {
                 val values = ContentValues().apply {
@@ -450,6 +504,81 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
             Result.failure(e)
         }
     }
+    private fun normalizeRecipient(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        val hasPlus = trimmed.startsWith("+")
+        val digits = trimmed.filter { it.isDigit() }
+        if (digits.isEmpty()) return ""
+        return if (hasPlus) "+$digits" else digits
+    }
+
+    private fun createSmsManager(): SmsManager? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(SmsManager::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            SmsManager.getDefault()
+        }
+    }
+
+    private suspend fun sendParts(
+        smsManager: SmsManager,
+        recipient: String,
+        parts: ArrayList<String>,
+        token: Int
+    ): IntArray {
+        val sentIntents = ArrayList<PendingIntent>(parts.size)
+        parts.indices.forEach { index ->
+            val intent = Intent(context, SmsStatusReceiver::class.java)
+                .setAction(SmsStatusReceiver.ACTION_SMS_SENT)
+                .putExtra(SmsStatusReceiver.EXTRA_TOKEN, token)
+                .putExtra(SmsStatusReceiver.EXTRA_PART_INDEX, index)
+                .putExtra(SmsStatusReceiver.EXTRA_PART_COUNT, parts.size)
+            sentIntents.add(
+                PendingIntent.getBroadcast(
+                    context,
+                    token * 100 + index,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
+
+        val results = IntArray(parts.size) { Int.MIN_VALUE }
+        coroutineScope {
+            val collector = launch {
+                SmsSendStatusBus.events
+                    .filter { it.token == token }
+                    .collect { status ->
+                        if (status.partIndex in results.indices) {
+                            results[status.partIndex] = status.resultCode
+                        }
+                    }
+            }
+            try {
+                smsManager.sendMultipartTextMessage(recipient, null, parts, sentIntents, null)
+                withTimeoutOrNull(SEND_TIMEOUT_MS) {
+                    while (results.any { it == Int.MIN_VALUE }) {
+                        delay(100L)
+                    }
+                }
+            } finally {
+                collector.cancel()
+            }
+        }
+        return results
+    }
+
+    private fun sendErrorMessage(resultCode: Int): String = when (resultCode) {
+        SmsManager.RESULT_ERROR_NO_SERVICE -> context.getString(R.string.sms_error_no_service)
+        SmsManager.RESULT_ERROR_RADIO_OFF -> context.getString(R.string.sms_error_radio_off)
+        SmsManager.RESULT_ERROR_NULL_PDU -> context.getString(R.string.sms_error_generic)
+        Int.MIN_VALUE -> context.getString(R.string.sms_error_timeout)
+        else -> context.getString(R.string.sms_error_generic)
+    }
+
+
 
     override suspend fun markThreadAsRead(threadId: Long): Boolean = withContext(Dispatchers.IO) {
         if (org.openui.sms.data.AppSettings.getInstance(context).isGhostMode()) {
@@ -604,6 +733,7 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
 
     companion object {
         private const val TAG = "DefaultSmsRepository"
+        private const val SEND_TIMEOUT_MS = 30_000L
         private val contactInfoCache = LruCache<String, ResolvedContactInfo>(300)
     }
 }

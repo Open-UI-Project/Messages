@@ -51,10 +51,15 @@ class SmsReceiver : BroadcastReceiver() {
 
         if (action == Telephony.Sms.Intents.SMS_DELIVER_ACTION) {
             saveMessageToProvider(context, sender, body, timestamp)
-            showNotification(context, sender, body)
+            val threadId = try {
+                Telephony.Threads.getOrCreateThreadId(context, sender)
+            } catch (_: Exception) {
+                null
+            }
+            showNotification(context, sender, body, threadId)
         } else if (action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
             if (!isDefault) {
-                showNotification(context, sender, body)
+                showNotification(context, sender, body, null)
             }
         }
     }
@@ -92,7 +97,7 @@ class SmsReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun showNotification(context: Context, sender: String, body: String) {
+    private fun showNotification(context: Context, sender: String, body: String, threadId: Long?) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "sms_notifications_channel"
         val soundUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
@@ -119,6 +124,7 @@ class SmsReceiver : BroadcastReceiver() {
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             putExtra("address", sender)
+            putExtra("thread_id", threadId ?: -1L)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
 

@@ -14,7 +14,7 @@
     <string name="about_title">Сообщения</string>
     <string name="about_subtitle_prefix">Приложение от </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.1 • Открытый исходный код</string>
+    <string name="about_badge">v2.0.2 • Открытый исходный код</string>
     <string name="settings_title">Настройки</string>
     <string name="ghost_mode_title">Режим Призрака</string>
     <string name="ghost_mode_subtitle">Чтение сообщений без отметки о прочтении</string>
@@ -126,7 +126,7 @@
     <!-- About Dialog -->
     <string name="about_app_name">Контакты</string>
     <string name="about_subtitle">Приложение от Open UI Project</string>
-    <string name="about_version_tag">v2.0.1 • Открытый исходный код</string>
+    <string name="about_version_tag">v2.0.2 • Открытый исходный код</string>
     <string name="about_goal">Наша цель — создать бесплатное, открытое и современное приложение для управления контактами, вдохновлённое удобством One UI, но без проприетарных ограничений.</string>
     <string name="about_privacy">Приложение имеет открытый исходный код, полностью лишено телеметрии и сбора данных, и разрабатывается прозрачно вместе с сообществом. Присоединяйтесь к разработке!</string>
     <string name="about_tagline">Контакты — свобода, открытость и удобство в одном приложении. 💙</string>
@@ -146,6 +146,12 @@
     <string name="thread_delete">Удалить</string>
     <string name="msg_sent">Сообщение отправлено</string>
     <string name="msg_error">Ошибка отправки: %1$s</string>
+    <string name="sms_error_no_service">нет сотовой сети</string>
+    <string name="sms_error_radio_off">радиомодуль выключен</string>
+    <string name="sms_error_no_sim">нет доступной SIM-карты</string>
+    <string name="sms_error_timeout">сеть не подтвердила отправку</string>
+    <string name="sms_error_generic">сеть отклонила сообщение</string>
+    <string name="sms_error_permission">нет разрешения на отправку SMS</string>
     <string name="msg_read_all_title">Прочитать все SMS?</string>
     <string name="msg_read_all_desc">Вы действительно хотите отметить все полученные сообщения как прочитанные?</string>
     <string name="msg_next">Далее</string>

@@ -14,7 +14,7 @@
     <string name="about_title">Messages</string>
     <string name="about_subtitle_prefix">An application from the </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.1 • Open Source</string>
+    <string name="about_badge">v2.0.2 • Open Source</string>
     <string name="settings_title">Settings</string>
     <string name="ghost_mode_title">Ghost Mode</string>
     <string name="ghost_mode_subtitle">Read messages without marking them as read</string>
@@ -125,7 +125,7 @@
     <!-- About Dialog -->
     <string name="about_app_name">Contacts</string>
     <string name="about_subtitle">An Open UI Project App</string>
-    <string name="about_version_tag">v2.0.1 • Open Source</string>
+    <string name="about_version_tag">v2.0.2 • Open Source</string>
     <string name="about_goal">Our goal is to create a free, modern, open-source contacts application inspired by the elegance of One UI, without proprietary limitations.</string>
     <string name="about_privacy">The app is open-source, completely free of telemetry and data tracking, and developed transparently with the community. Join development!</string>
     <string name="about_tagline">Contacts — freedom, openness, and convenience in one app. 💙</string>
@@ -145,6 +145,12 @@
     <string name="thread_delete">Delete</string>
     <string name="msg_sent">Message sent</string>
     <string name="msg_error">Send error: %1$s</string>
+    <string name="sms_error_no_service">no cellular service</string>
+    <string name="sms_error_radio_off">radio is off</string>
+    <string name="sms_error_no_sim">no SIM card available</string>
+    <string name="sms_error_timeout">the mobile network did not confirm sending</string>
+    <string name="sms_error_generic">the mobile network rejected the message</string>
+    <string name="sms_error_permission">SMS permission is not granted</string>
     <string name="msg_read_all_title">Read all SMS?</string>
     <string name="msg_read_all_desc">Are you sure you want to mark all received messages as read?</string>
     <string name="msg_next">Next</string>

@@ -141,19 +141,20 @@ class SmsViewModel(private val repository: SmsRepository) : ViewModel() {
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val activeThreadMessages: StateFlow<List<SmsMessage>> = _selectedThreadId
-        .flatMapLatest { threadId ->
-            if (threadId != null && _permissionStatus.value == PermissionStatus.GRANTED) {
-                repository.getMessagesForThread(threadId)
-            } else {
-                flowOf(emptyList())
+    val activeThreadMessages: StateFlow<List<SmsMessage>> =
+        combine(_selectedThreadId, _permissionStatus) { threadId, status -> threadId to status }
+            .flatMapLatest { (threadId, status) ->
+                if (threadId != null && status == PermissionStatus.GRANTED) {
+                    repository.getMessagesForThread(threadId)
+                } else {
+                    flowOf(emptyList())
+                }
             }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
@@ -201,22 +202,30 @@ class SmsViewModel(private val repository: SmsRepository) : ViewModel() {
         }
     }
 
+    fun openThreadForId(threadId: Long, address: String) {
+        if (threadId <= 0) return
+        _selectedThreadId.value = threadId
+        if (address.isNotBlank()) {
+            _activeRecipient.value = address
+            _activeThreadTitle.value = address
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val name = repository.resolveContactName(address)
+            if (_selectedThreadId.value == threadId && !name.isNullOrBlank()) {
+                _activeThreadTitle.value = name
+            }
+        }
+        markThreadAsRead(threadId)
+    }
+
     fun openThreadForNumber(rawNumber: String) {
         if (rawNumber.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
             val clean = rawNumber.trim()
-            val allConvs = conversations.value
-            val existing = allConvs.find { conv ->
-                conv.address == clean || (clean.length >= 7 && conv.address.endsWith(clean.takeLast(7)))
-            }
-            val contactMatch = contacts.value.find { contact ->
-                val cNum = contact.number.replace(Regex("[^0-9+]"), "")
-                val cleanNum = clean.replace(Regex("[^0-9+]"), "")
-                cNum == cleanNum || (cleanNum.length >= 7 && cNum.endsWith(cleanNum.takeLast(7)))
-            }
-            val title = contactMatch?.name ?: existing?.title ?: clean
-            if (existing != null) {
-                selectThread(existing.threadId, existing.address, title)
+            val title = repository.resolveContactName(clean) ?: clean
+            val threadId = repository.findThreadIdForAddress(clean)
+            if (threadId != null) {
+                openThreadForId(threadId, clean)
             } else {
                 selectThread(-1L, clean, title)
             }

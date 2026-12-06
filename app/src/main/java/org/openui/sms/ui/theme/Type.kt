@@ -36,3 +36,6 @@ val Typography = Typography(
         letterSpacing = 0.4.sp
     )
 )
+
+/** Material 3 Expressive uses the full Material typography scale. */
+val ExpressiveTypography = Typography()

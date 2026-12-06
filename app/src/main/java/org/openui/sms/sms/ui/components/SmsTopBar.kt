@@ -92,6 +92,17 @@ fun SmsTopBar(
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(top = 12.dp, bottom = 4.dp)
     ) {
+        if (colors.isExpressive) {
+            Text(
+                text = stringResource(R.string.tab_conversations),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                color = colors.textPrimary,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp
+            )
+        }
+
         AnimatedContent(
             targetState = isSearchActive,
             transitionSpec = {
