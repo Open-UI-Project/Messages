@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.openui.sms.sms.model.SmsConversation
 import org.openui.sms.ui.theme.AppTheme
-import org.openui.sms.ui.theme.OpenUIOrangeBadge
+import org.openui.sms.ui.theme.OpenUIUnreadBlue
 import org.openui.sms.ui.theme.OpenUIAvatarGrey
 
 private val BadgeShape = RoundedCornerShape(10.dp)
@@ -154,7 +154,7 @@ fun SmsConversationItem(
                 Box(
                     modifier = Modifier
                         .clip(if (colors.isExpressive) CircleShape else BadgeShape)
-                        .background(if (colors.isExpressive) colors.primaryBrand else OpenUIOrangeBadge)
+                        .background(OpenUIUnreadBlue)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center
                 ) {

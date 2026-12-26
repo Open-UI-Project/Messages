@@ -14,7 +14,7 @@
     <string name="about_title">信息</string>
     <string name="about_subtitle_prefix">来自 </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • 开源</string>
+    <string name="about_badge">v2.0.3 • 开源</string>
     <string name="settings_title">设置</string>
     <string name="ghost_mode_title">幽灵模式</string>
     <string name="ghost_mode_subtitle">阅读信息但不标记为已读</string>
@@ -122,7 +122,7 @@
     <string name="call_duration_sec">%1$d 秒</string>
     <string name="about_app_name">联系人</string>
     <string name="about_subtitle">Open UI Project 应用</string>
-    <string name="about_version_tag">v2.0.2 • 开源</string>
+    <string name="about_version_tag">v2.0.3 • 开源</string>
     <string name="about_goal">我们的目标是打造一款免费、现代、开源的联系人应用，借鉴 One UI 的优雅设计，但不含专有限制。</string>
     <string name="about_privacy">本应用开源，完全不含遥测和数据跟踪，并与社区一起透明开发。欢迎加入！</string>
     <string name="about_tagline">联系人 — 自由、开放与便捷，尽在一个应用。💙</string>

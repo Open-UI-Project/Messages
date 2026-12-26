@@ -28,8 +28,31 @@ class AppSettings(private val context: Context) {
     private val _designStyle = MutableStateFlow(prefs.getString(KEY_DESIGN_STYLE, STYLE_OPENUI) ?: STYLE_OPENUI)
     val designStyle: StateFlow<String> = _designStyle.asStateFlow()
 
-    private val _monetEnabled = MutableStateFlow(prefs.getBoolean(KEY_MONET_ENABLED, true))
-    val monetEnabled: StateFlow<Boolean> = _monetEnabled.asStateFlow()
+    private val _monetEnabled = MutableStateFlow<Boolean?>(
+        if (prefs.contains(KEY_MONET_ENABLED)) prefs.getBoolean(KEY_MONET_ENABLED, true) else null
+    )
+    /** `null` means "use the default of the current design style". */
+    val monetEnabled: StateFlow<Boolean?> = _monetEnabled.asStateFlow()
+
+    private val _seedColor = MutableStateFlow<Int?>(
+        if (prefs.contains(KEY_SEED_COLOR)) prefs.getInt(KEY_SEED_COLOR, 0) else null
+    )
+    val seedColor: StateFlow<Int?> = _seedColor.asStateFlow()
+
+    private val _blurEnabled = MutableStateFlow(prefs.getBoolean(KEY_BLUR_ENABLED, true))
+    val blurEnabled: StateFlow<Boolean> = _blurEnabled.asStateFlow()
+
+    private val _floatingNavEnabled = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_NAV, false))
+    val floatingNavEnabled: StateFlow<Boolean> = _floatingNavEnabled.asStateFlow()
+
+    private val _fontPath = MutableStateFlow(prefs.getString(KEY_FONT_PATH, null))
+    val fontPath: StateFlow<String?> = _fontPath.asStateFlow()
+
+    private val _fontName = MutableStateFlow(prefs.getString(KEY_FONT_NAME, null))
+    val fontName: StateFlow<String?> = _fontName.asStateFlow()
+
+    private val _appIcon = MutableStateFlow(prefs.getString(KEY_APP_ICON, ICON_DEFAULT) ?: ICON_DEFAULT)
+    val appIcon: StateFlow<String> = _appIcon.asStateFlow()
 
     fun isGhostMode(): Boolean = _ghostMode.value
 
@@ -51,6 +74,91 @@ class AppSettings(private val context: Context) {
     fun setMonetEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_MONET_ENABLED, enabled).apply()
         _monetEnabled.value = enabled
+    }
+
+    fun isMonetEnabledFor(designStyle: String): Boolean =
+        _monetEnabled.value ?: (designStyle == STYLE_MATERIAL3_EXPRESSIVE)
+
+    fun setSeedColor(color: Int?) {
+        prefs.edit().apply {
+            if (color == null) remove(KEY_SEED_COLOR) else putInt(KEY_SEED_COLOR, color)
+        }.apply()
+        _seedColor.value = color
+    }
+
+    fun setBlurEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BLUR_ENABLED, enabled).apply()
+        _blurEnabled.value = enabled
+    }
+
+    fun isBlurEnabled(): Boolean = _blurEnabled.value
+
+    fun setFloatingNavEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_NAV, enabled).apply()
+        _floatingNavEnabled.value = enabled
+    }
+
+    fun saveFontFromUri(uri: Uri): Boolean {
+        return try {
+            val targetFile = File(context.filesDir, "custom_font.ttf")
+            val stream = context.contentResolver.openInputStream(uri) ?: return false
+            stream.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            // Make sure the file can actually be used as a typeface.
+            val typeface = android.graphics.Typeface.createFromFile(targetFile)
+            if (typeface == null) {
+                targetFile.delete()
+                return false
+            }
+            val displayName = queryDisplayName(uri) ?: targetFile.name
+            prefs.edit()
+                .putString(KEY_FONT_PATH, targetFile.absolutePath)
+                .putString(KEY_FONT_NAME, displayName)
+                .apply()
+            _fontPath.value = targetFile.absolutePath
+            _fontName.value = displayName
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun clearFont() {
+        try {
+            val file = File(context.filesDir, "custom_font.ttf")
+            if (file.exists()) file.delete()
+        } catch (_: Exception) {}
+        prefs.edit()
+            .remove(KEY_FONT_PATH)
+            .remove(KEY_FONT_NAME)
+            .apply()
+        _fontPath.value = null
+        _fontName.value = null
+    }
+
+    fun setAppIcon(iconId: String) {
+        prefs.edit().putString(KEY_APP_ICON, iconId).apply()
+        _appIcon.value = iconId
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun saveWallpaperFromBitmap(bitmap: android.graphics.Bitmap): Boolean {
@@ -133,6 +241,19 @@ class AppSettings(private val context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DESIGN_STYLE = "design_style"
         private const val KEY_MONET_ENABLED = "monet_enabled"
+        private const val KEY_SEED_COLOR = "seed_color"
+        private const val KEY_BLUR_ENABLED = "blur_enabled"
+        private const val KEY_FLOATING_NAV = "floating_nav"
+        private const val KEY_FONT_PATH = "custom_font_path"
+        private const val KEY_FONT_NAME = "custom_font_name"
+        private const val KEY_APP_ICON = "app_icon"
+
+        const val ICON_DEFAULT = "default"
+        const val ICON_MIKU = "miku"
+        const val ICON_MARIN = "marin"
+        const val ICON_EXPRESSIVE = "expressive"
+        const val ICON_MINECRAFT = "minecraft"
+        const val ICON_SAKURA = "sakura"
 
         const val THEME_SYSTEM = "system"
         const val THEME_DARK = "dark"

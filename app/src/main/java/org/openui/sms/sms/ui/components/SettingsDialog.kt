@@ -21,13 +21,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.TextFormat
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
@@ -42,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,17 +62,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import org.openui.sms.BuildConfig
 import org.openui.sms.R
+import org.openui.sms.data.AppIconOption
+import org.openui.sms.data.AppIcons
 import org.openui.sms.data.AppSettings
 import org.openui.sms.ui.theme.AppTheme
 
-private enum class SettingsPage { ROOT, APPEARANCE, STYLE, WALLPAPER }
+private enum class SettingsPage { ROOT, APPEARANCE, STYLE, WALLPAPER, ICON }
 
 @Composable
 fun SettingsDialog(
-    onDismissRequest: () -> Unit,
-    onAboutClick: (() -> Unit)? = null
+    onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
@@ -79,9 +84,27 @@ fun SettingsDialog(
     val ghostMode by appSettings.ghostMode.collectAsState()
     val wallpaperUri by appSettings.wallpaperUri.collectAsState()
     val wallpaperType by appSettings.wallpaperType.collectAsState()
+    val fontName by appSettings.fontName.collectAsState()
+    val appIcon by appSettings.appIcon.collectAsState()
+    val seedColor by appSettings.seedColor.collectAsState()
+    val blurEnabled by appSettings.blurEnabled.collectAsState()
+    val floatingNavEnabled by appSettings.floatingNavEnabled.collectAsState()
+    val isExpressiveStyle = designStyle == AppSettings.STYLE_MATERIAL3_EXPRESSIVE
 
     var page by remember { mutableStateOf(SettingsPage.ROOT) }
     var cropDialogUri by remember { mutableStateOf<Uri?>(null) }
+
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            if (appSettings.saveFontFromUri(uri)) {
+                Toast.makeText(context, context.getString(R.string.settings_font_loaded_toast), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, context.getString(R.string.settings_font_error_toast), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val mediaPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -128,6 +151,7 @@ fun SettingsDialog(
                         SettingsPage.APPEARANCE -> stringResource(R.string.settings_theme_title)
                         SettingsPage.STYLE -> stringResource(R.string.settings_style_title)
                         SettingsPage.WALLPAPER -> stringResource(R.string.wallpaper_title)
+                        SettingsPage.ICON -> stringResource(R.string.settings_app_icon_title)
                     },
                     isRoot = page == SettingsPage.ROOT,
                     onBack = { page = SettingsPage.ROOT },
@@ -155,26 +179,40 @@ fun SettingsDialog(
                             styleLabel = styleLabel,
                             ghostMode = ghostMode,
                             onGhostModeChange = appSettings::setGhostMode,
-                            onAppearanceClick = { page = SettingsPage.APPEARANCE },
-                            onAboutClick = {
-                                onDismissRequest()
-                                onAboutClick?.invoke()
-                            }
+                            onAppearanceClick = { page = SettingsPage.APPEARANCE }
                         )
 
                         SettingsPage.APPEARANCE -> SettingsAppearancePage(
                             themeMode = themeMode,
                             onThemeModeChange = appSettings::setThemeMode,
                             styleLabel = styleLabel,
-                            showMonet = designStyle == AppSettings.STYLE_MATERIAL3_EXPRESSIVE,
-                            monetEnabled = monetEnabled,
+                            onStyleClick = { page = SettingsPage.STYLE },
+                            appIconLabel = stringResource(AppIcons.optionFor(appIcon).labelRes),
+                            onAppIconClick = { page = SettingsPage.ICON },
+                            fontName = fontName,
+                            onChooseFontClick = { fontPickerLauncher.launch("*/*") },
+                            onRemoveFontClick = {
+                                appSettings.clearFont()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_font_removed_toast),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            monetEnabled = monetEnabled ?: isExpressiveStyle,
                             onMonetChange = appSettings::setMonetEnabled,
+                            seedColor = seedColor,
+                            onSeedColorChange = appSettings::setSeedColor,
+                            blurEnabled = blurEnabled,
+                            onBlurChange = appSettings::setBlurEnabled,
+                            isExpressive = isExpressiveStyle,
+                            floatingNavEnabled = floatingNavEnabled,
+                            onFloatingNavChange = appSettings::setFloatingNavEnabled,
                             wallpaperSubtitle = if (wallpaperType == AppSettings.TYPE_NONE) {
                                 stringResource(R.string.settings_wallpaper_not_set)
                             } else {
                                 wallpaperSubtitle(wallpaperType)
                             },
-                            onStyleClick = { page = SettingsPage.STYLE },
                             onWallpaperClick = { page = SettingsPage.WALLPAPER }
                         )
 
@@ -192,6 +230,19 @@ fun SettingsDialog(
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.wallpaper_removed_toast),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        )
+
+                        SettingsPage.ICON -> SettingsIconPage(
+                            selectedIconId = appIcon,
+                            onIconSelected = { iconId ->
+                                appSettings.setAppIcon(iconId)
+                                AppIcons.apply(context, iconId)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.settings_app_icon_applied_toast),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -260,10 +311,8 @@ private fun SettingsRootPage(
     styleLabel: String,
     ghostMode: Boolean,
     onGhostModeChange: (Boolean) -> Unit,
-    onAppearanceClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onAppearanceClick: () -> Unit
 ) {
-    val colors = AppTheme.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)
@@ -291,27 +340,6 @@ private fun SettingsRootPage(
                     onCheckedChange = onGhostModeChange
                 )
             }
-        }
-
-        item { SettingsSectionHeader(stringResource(R.string.settings_section_about)) }
-        item {
-            SettingsGroup {
-                SettingsNavRow(
-                    icon = Icons.Rounded.Info,
-                    title = stringResource(R.string.about_app),
-                    subtitle = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
-                    onClick = onAboutClick
-                )
-            }
-        }
-
-        item {
-            Text(
-                text = stringResource(R.string.about_title) + " • v" + BuildConfig.VERSION_NAME,
-                modifier = Modifier.padding(start = 12.dp, top = 28.dp),
-                color = colors.textMuted,
-                fontSize = 12.sp
-            )
         }
     }
 }
@@ -505,16 +533,27 @@ private fun SettingsAppearancePage(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     styleLabel: String,
-    showMonet: Boolean,
+    onStyleClick: () -> Unit,
+    appIconLabel: String,
+    onAppIconClick: () -> Unit,
+    fontName: String?,
+    onChooseFontClick: () -> Unit,
+    onRemoveFontClick: () -> Unit,
     monetEnabled: Boolean,
     onMonetChange: (Boolean) -> Unit,
+    seedColor: Int?,
+    onSeedColorChange: (Int?) -> Unit,
+    blurEnabled: Boolean,
+    onBlurChange: (Boolean) -> Unit,
+    isExpressive: Boolean,
+    floatingNavEnabled: Boolean,
+    onFloatingNavChange: (Boolean) -> Unit,
     wallpaperSubtitle: String,
-    onStyleClick: () -> Unit,
     onWallpaperClick: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp)
     ) {
         item { SettingsSectionHeader(stringResource(R.string.settings_theme_title)) }
         item {
@@ -554,20 +593,83 @@ private fun SettingsAppearancePage(
             }
         }
 
-        if (showMonet) {
-            item { SettingsSectionHeader(stringResource(R.string.settings_material_you_title)) }
-            item {
-                SettingsGroup {
-                    SettingsSwitchRow(
-                        icon = Icons.Rounded.DarkMode,
-                        title = stringResource(R.string.settings_monet_title),
-                        subtitle = stringResource(R.string.settings_monet_subtitle),
-                        checked = monetEnabled,
-                        onCheckedChange = onMonetChange
+        item { SettingsSectionHeader(stringResource(R.string.settings_app_icon_section)) }
+        item {
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.Rounded.Apps,
+                    title = stringResource(R.string.settings_app_icon_title),
+                    subtitle = appIconLabel,
+                    onClick = onAppIconClick
+                )
+            }
+        }
+
+        item { SettingsSectionHeader(stringResource(R.string.settings_font_section)) }
+        item {
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.Rounded.TextFormat,
+                    title = stringResource(R.string.settings_font_title),
+                    subtitle = fontName ?: stringResource(R.string.settings_font_not_set),
+                    onClick = onChooseFontClick
+                )
+                if (fontName != null) {
+                    SettingsDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Delete,
+                        title = stringResource(R.string.settings_font_remove_btn),
+                        subtitle = stringResource(R.string.settings_font_subtitle),
+                        onClick = onRemoveFontClick
                     )
                 }
             }
-            item { MonetPalettePreview() }
+        }
+
+        item { SettingsSectionHeader(stringResource(R.string.settings_material_you_title)) }
+        item {
+            SettingsGroup {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.DarkMode,
+                    title = stringResource(R.string.settings_monet_title),
+                    subtitle = stringResource(R.string.settings_monet_subtitle),
+                    checked = monetEnabled,
+                    onCheckedChange = onMonetChange
+                )
+            }
+        }
+        item {
+            if (monetEnabled) {
+                MonetPalettePreview()
+            } else {
+                AccentColorPicker(
+                    selectedColor = seedColor,
+                    onSelect = onSeedColorChange
+                )
+            }
+        }
+
+        item { SettingsSectionHeader(stringResource(R.string.settings_effects_section)) }
+        item {
+            SettingsGroup {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.BlurOn,
+                    title = stringResource(R.string.settings_blur_title),
+                    subtitle = stringResource(R.string.settings_blur_subtitle),
+                    checked = blurEnabled,
+                    onCheckedChange = onBlurChange
+                )
+                if (isExpressive) {
+                    SettingsDivider()
+                    SettingsSwitchRow(
+                        icon = Icons.Rounded.ViewAgenda,
+                        title = stringResource(R.string.settings_floating_nav_title),
+                        subtitle = stringResource(R.string.settings_floating_nav_subtitle),
+                        checked = floatingNavEnabled,
+                        onCheckedChange = onFloatingNavChange
+                    )
+                }
+            }
         }
 
         item { SettingsSectionHeader(stringResource(R.string.wallpaper_title)) }
@@ -585,9 +687,120 @@ private fun SettingsAppearancePage(
 }
 
 @Composable
+private fun SettingsIconPage(
+    selectedIconId: String,
+    onIconSelected: (String) -> Unit
+) {
+    val colors = AppTheme.colors
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)
+    ) {
+        item { SettingsSectionHeader(stringResource(R.string.settings_app_icon_section)) }
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.card)
+                    .padding(horizontal = 10.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AppIcons.options.chunked(3).forEach { rowOptions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowOptions.forEach { option ->
+                            AppIconTile(
+                                option = option,
+                                selected = option.id == selectedIconId,
+                                onClick = { onIconSelected(option.id) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(3 - rowOptions.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIconTile(
+    option: AppIconOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    val tileShape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(76.dp)
+                .clip(tileShape)
+                .background(colors.cardElevated),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = option.previewRes,
+                contentDescription = stringResource(option.labelRes),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(tileShape),
+                contentScale = ContentScale.Crop
+            )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(tileShape)
+                        .background(colors.primaryBrand.copy(alpha = 0.18f))
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(colors.primaryBrand),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = colors.onAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(option.labelRes),
+            color = if (selected) colors.primaryBrand else colors.textPrimary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
+            lineHeight = 15.sp
+        )
+    }
+}
+
+@Composable
 private fun MonetPalettePreview() {
     val scheme = MaterialTheme.colorScheme
-    val colors = AppTheme.colors
     val palette = listOf(
         scheme.primary,
         scheme.secondary,
@@ -609,6 +822,85 @@ private fun MonetPalettePreview() {
                     .clip(RoundedCornerShape(10.dp))
                     .background(color)
             )
+        }
+    }
+}
+
+private val AccentPresets: List<Int> = listOf(
+    0xFF2B5CD6.toInt(),
+    0xFF00A88F.toInt(),
+    0xFF6750A4.toInt(),
+    0xFFD81B60.toInt(),
+    0xFFF4511E.toInt(),
+    0xFF2E7D32.toInt(),
+    0xFF8E24AA.toInt(),
+    0xFF00838F.toInt()
+)
+
+@Composable
+private fun AccentColorPicker(
+    selectedColor: Int?,
+    onSelect: (Int?) -> Unit
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, start = 8.dp, end = 8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.settings_accent_title),
+            color = colors.textSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AccentPresets.forEach { preset ->
+                val isSelected = selectedColor == preset
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(preset))
+                        .clickable { onSelect(if (isSelected) null else preset) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+        if (selectedColor != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            TextButton(
+                onClick = { onSelect(null) },
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.RestartAlt,
+                    contentDescription = null,
+                    tint = colors.primaryBrand,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_accent_reset),
+                    color = colors.primaryBrand,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }

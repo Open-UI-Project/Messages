@@ -18,12 +18,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +34,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -65,6 +70,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -92,14 +99,17 @@ import org.openui.sms.sms.ui.components.SmsIslandNavigationBar
 import org.openui.sms.sms.ui.components.SmsTopBar
 import org.openui.sms.sms.ui.model.SmsTab
 import org.openui.sms.contacts.ui.SmsContactsScreen
+import org.openui.sms.sms.ui.screen.ContactPickerScreen
+import org.openui.sms.sms.ui.screen.SmsSearchScreen
 import org.openui.sms.sms.ui.screen.SmsThreadScreen
 import org.openui.sms.data.AppSettings
+import org.openui.sms.ui.theme.GlassSurface
 import org.openui.sms.ui.theme.MyApplicationTheme
 import org.openui.sms.ui.theme.OpenUIBlack
 import org.openui.sms.ui.theme.OpenUICardBackground
-import org.openui.sms.ui.theme.OpenUIOrangeBadge
 import org.openui.sms.ui.theme.OpenUISurface
 import org.openui.sms.ui.theme.OpenUITextSecondary
+import org.openui.sms.ui.theme.OpenUIUnreadBlue
 import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.ui.layout.ContentScale
@@ -212,6 +222,8 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
 
     val activeMessages by viewModel.activeThreadMessages.collectAsState()
     val sendResult by viewModel.sendResult.collectAsState()
+    val searchConversationResults by viewModel.searchConversations.collectAsState()
+    val searchMessageResults by viewModel.searchMessageResults.collectAsState()
 
     val selectedTab by viewModel.selectedTab.collectAsState()
     val selectedThreadId by viewModel.selectedThreadId.collectAsState()
@@ -225,10 +237,44 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
     var showMarkAllAsReadDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showSearchScreen by remember { mutableStateOf(false) }
+    var showContactPicker by remember { mutableStateOf(false) }
+
+    val conversationsListState = rememberLazyListState()
+    val isConversationsListScrolled by remember {
+        derivedStateOf {
+            conversationsListState.firstVisibleItemIndex > 0 ||
+                conversationsListState.firstVisibleItemScrollOffset > 0
+        }
+    }
+
+    val contacts by viewModel.contacts.collectAsState()
+
+    val closeSearch: () -> Unit = {
+        showSearchScreen = false
+        viewModel.updateSearchQuery("")
+    }
+
+    val openChatByNumber: (String, String?) -> Unit = { number, name ->
+        val existing = allConversations.find {
+            it.address == number ||
+                (number.length >= 7 && it.address.endsWith(number.takeLast(7)))
+        }
+        if (existing != null) {
+            viewModel.selectThread(existing.threadId, existing.address, name ?: existing.title)
+            if (existing.unreadCount > 0) {
+                viewModel.markThreadAsRead(existing.threadId)
+            }
+        } else {
+            viewModel.selectThread(-1L, number, name ?: number)
+        }
+    }
 
     val appSettings = remember(context) { AppSettings.getInstance(context) }
     val wallpaperUri by appSettings.wallpaperUri.collectAsState()
     val wallpaperType by appSettings.wallpaperType.collectAsState()
+    val floatingNavEnabled by appSettings.floatingNavEnabled.collectAsState()
+    val blurEnabled by appSettings.blurEnabled.collectAsState()
     val colors = org.openui.sms.ui.theme.AppTheme.colors
 
     val notificationManager = remember(context) {
@@ -318,7 +364,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                         viewModel.markAllAsRead()
                         showMarkAllAsReadDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = OpenUIOrangeBadge),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenUIUnreadBlue),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.group_create_btn), color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -340,8 +386,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
 
     if (showSettingsDialog) {
         SettingsDialog(
-            onDismissRequest = { showSettingsDialog = false },
-            onAboutClick = { showAboutDialog = true }
+            onDismissRequest = { showSettingsDialog = false }
         )
     }
 
@@ -470,7 +515,6 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
             }
 
             val permissionStatus by viewModel.permissionStatus.collectAsState()
-            val contacts by viewModel.contacts.collectAsState()
 
             LaunchedEffect(permissionStatus, isDefaultSmsApp) {
                 if (permissionStatus == org.openui.sms.sms.ui.PermissionStatus.GRANTED && !isDefaultSmsApp) {
@@ -478,7 +522,15 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                 }
             }
 
-            BackHandler(enabled = searchQuery.isNotBlank()) {
+            BackHandler(enabled = showSearchScreen) {
+                closeSearch()
+            }
+
+            BackHandler(enabled = showContactPicker) {
+                showContactPicker = false
+            }
+
+            BackHandler(enabled = searchQuery.isNotBlank() && !showSearchScreen) {
                 viewModel.updateSearchQuery("")
             }
 
@@ -522,10 +574,10 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                 SmsTopBar(
                                     groups = groups,
                                     selectedGroup = selectedGroupName,
-                                    searchQuery = searchQuery,
+                                    isListScrolled = isConversationsListScrolled,
                                     onGroupSelect = { viewModel.selectGroup(it) },
                                     onCreateGroupClick = { showCreateGroupDialog = true },
-                                    onSearchQueryChange = { viewModel.updateSearchQuery(it) },
+                                    onSearchClick = { showSearchScreen = true },
                                     onMarkAllAsReadClick = { showMarkAllAsReadDialog = true },
                                     onMakeDefaultAppClick = { requestDefaultSms() },
                                     onSettingsClick = { showSettingsDialog = true },
@@ -563,7 +615,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                         Spacer(modifier = Modifier.height(24.dp))
                                         Button(
                                             onClick = { permissionLauncher.launch(permissions) },
-                                            colors = ButtonDefaults.buttonColors(containerColor = if (colors.isExpressive) colors.primaryBrand else OpenUIOrangeBadge),
+                                            colors = ButtonDefaults.buttonColors(containerColor = if (colors.isExpressive) colors.primaryBrand else OpenUIUnreadBlue),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
                                             Text(stringResource(R.string.perm_grant_btn), color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -586,7 +638,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                         modifier = Modifier.fillMaxSize(),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CircularProgressIndicator(color = if (colors.isExpressive) colors.primaryBrand else OpenUIOrangeBadge)
+                                        CircularProgressIndicator(color = if (colors.isExpressive) colors.primaryBrand else OpenUIUnreadBlue)
                                     }
                                 } else if (filteredConversations.isEmpty()) {
                                     Box(
@@ -602,6 +654,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
+                                        state = conversationsListState,
                                         contentPadding = PaddingValues(top = 10.dp, bottom = 100.dp)
                                     ) {
                                         items(
@@ -633,18 +686,7 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                             SmsContactsScreen(
                                 contacts = contacts,
                                 onContactClick = { number, name, _ ->
-                                    val existing = allConversations.find { 
-                                        it.address == number || (number.length >= 7 && it.address.endsWith(number.takeLast(7))) 
-                                    }
-                                    if (existing != null) {
-                                        viewModel.selectThread(
-                                            existing.threadId,
-                                            existing.address,
-                                            name ?: existing.title
-                                        )
-                                    } else {
-                                        viewModel.selectThread(-1L, number, name ?: number)
-                                    }
+                                    openChatByNumber(number, name)
                                 },
                                 onRequestPermissions = {
                                     permissionLauncher.launch(permissions)
@@ -665,69 +707,73 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
 
                 if (!isContactDetailOpen) {
                     if (colors.isExpressive) {
-                        NavigationBar(
-                            containerColor = if (wallpaperUri != null) colors.surface.copy(alpha = 0.85f) else colors.surface,
-                            modifier = Modifier.align(Alignment.BottomCenter)
-                        ) {
-                            val conversationsLabel = stringResource(SmsTab.CONVERSATIONS.titleRes)
-                            val contactsLabel = stringResource(SmsTab.CONTACTS.titleRes)
-                            NavigationBarItem(
-                                selected = selectedTab == SmsTab.CONVERSATIONS,
-                                onClick = { viewModel.setSelectedTab(SmsTab.CONVERSATIONS) },
-                                icon = {
-                                    val unread = allConversations.sumOf { it.unreadCount }
-                                    BadgedBox(
-                                        badge = {
-                                            if (unread > 0) {
-                                                Badge(containerColor = colors.primaryBrand) {
-                                                    Text(unread.toString(), color = colors.onAccent)
-                                                }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(Icons.Rounded.ChatBubble, contentDescription = null)
-                                    }
-                                },
-                                label = { Text(conversationsLabel) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.cardElevated,
-                                    selectedIconColor = colors.primaryBrand,
-                                    selectedTextColor = colors.primaryBrand,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
-                            )
-                            NavigationBarItem(
-                                selected = selectedTab == SmsTab.CONTACTS,
-                                onClick = { viewModel.setSelectedTab(SmsTab.CONTACTS) },
-                                icon = {
-                                    Icon(Icons.Rounded.Person, contentDescription = null)
-                                },
-                                label = { Text(contactsLabel) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = colors.cardElevated,
-                                    selectedIconColor = colors.primaryBrand,
-                                    selectedTextColor = colors.primaryBrand,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
-                            )
+                        val navShape = RoundedCornerShape(30.dp)
+                        if (floatingNavEnabled) {
+                            // The very same Material bottom bar, just floating as a wide pill.
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                GlassSurface(
+                                    modifier = Modifier.matchParentSize(),
+                                    shape = navShape,
+                                    blurEnabled = blurEnabled
+                                ) {}
+                                NavigationBar(
+                                    containerColor = Color.Transparent,
+                                    tonalElevation = 0.dp,
+                                    windowInsets = WindowInsets(0, 0, 0, 0),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(navShape)
+                                ) {
+                                    ExpressiveNavigationItems(
+                                        selectedTab = selectedTab,
+                                        onTabSelected = { viewModel.setSelectedTab(it) },
+                                        unreadCount = allConversations.sumOf { it.unreadCount },
+                                        colors = colors
+                                    )
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                            ) {
+                                GlassSurface(
+                                    modifier = Modifier.matchParentSize(),
+                                    shape = RectangleShape,
+                                    blurEnabled = blurEnabled
+                                ) {}
+                                NavigationBar(
+                                    containerColor = Color.Transparent,
+                                    tonalElevation = 0.dp,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    ExpressiveNavigationItems(
+                                        selectedTab = selectedTab,
+                                        onTabSelected = { viewModel.setSelectedTab(it) },
+                                        unreadCount = allConversations.sumOf { it.unreadCount },
+                                        colors = colors
+                                    )
+                                }
+                            }
                         }
 
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(end = 20.dp, bottom = 80.dp)
+                                .padding(
+                                    end = 20.dp,
+                                    bottom = if (floatingNavEnabled) 102.dp else 86.dp
+                                )
                         ) {
-                            FloatingActionButton(
-                                onClick = { showNewSmsDialog = true },
-                                containerColor = colors.primaryBrand,
-                                contentColor = colors.onAccent,
-                                shape = RoundedCornerShape(20.dp)
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.new_sms_title))
-                            }
+                            SmsFab(onClick = { showContactPicker = true })
                         }
                     } else {
                         SmsIslandNavigationBar(
@@ -743,14 +789,145 @@ fun SmsAppScreen(viewModel: SmsViewModel) {
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(end = 20.dp, bottom = 18.dp)
+                                .padding(end = 20.dp, bottom = 23.dp)
                         ) {
-                            SmsFab(onClick = { showNewSmsDialog = true })
+                            SmsFab(onClick = { showContactPicker = true })
                         }
                     }
+                }
+
+                AnimatedVisibility(
+                    visible = showSearchScreen,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                        slideInVertically(
+                            animationSpec = tween(320, easing = FastOutSlowInEasing)
+                        ) { height -> height / 8 },
+                    exit = fadeOut(animationSpec = tween(160)) +
+                        slideOutVertically(
+                            animationSpec = tween(240, easing = FastOutSlowInEasing)
+                        ) { height -> height / 10 }
+                ) {
+                    val trimmedQuery = searchQuery.trim()
+                    val contactResults = remember(trimmedQuery, contacts) {
+                        if (trimmedQuery.isEmpty()) {
+                            emptyList()
+                        } else {
+                            contacts.filter {
+                                it.name.contains(trimmedQuery, ignoreCase = true) ||
+                                    it.number.contains(trimmedQuery)
+                            }.take(20)
+                        }
+                    }
+                    SmsSearchScreen(
+                        query = searchQuery,
+                        onQueryChange = { viewModel.updateSearchQuery(it) },
+                        onBackClick = { closeSearch() },
+                        recentConversations = remember(allConversations) {
+                            allConversations.sortedByDescending { it.lastTimestamp }.take(14)
+                        },
+                        conversationResults = searchConversationResults,
+                        messageResults = searchMessageResults,
+                        contactResults = contactResults,
+                        onConversationClick = { conversation ->
+                            closeSearch()
+                            viewModel.selectThread(
+                                conversation.threadId,
+                                conversation.address,
+                                conversation.title
+                            )
+                            if (conversation.unreadCount > 0) {
+                                viewModel.markThreadAsRead(conversation.threadId)
+                            }
+                        },
+                        onMessageClick = { message ->
+                            closeSearch()
+                            if (message.threadId > 0) {
+                                viewModel.openThreadForId(message.threadId, message.address)
+                            } else {
+                                viewModel.openThreadForNumber(message.address)
+                            }
+                        },
+                        onContactClick = { contact ->
+                            closeSearch()
+                            openChatByNumber(contact.number, contact.name)
+                        }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showContactPicker,
+                    enter = fadeIn(animationSpec = tween(200)) +
+                        slideInVertically(
+                            animationSpec = tween(340, easing = FastOutSlowInEasing)
+                        ) { height -> height },
+                    exit = fadeOut(animationSpec = tween(160)) +
+                        slideOutVertically(
+                            animationSpec = tween(260, easing = FastOutSlowInEasing)
+                        ) { height -> height }
+                ) {
+                    ContactPickerScreen(
+                        contacts = contacts,
+                        onBackClick = { showContactPicker = false },
+                        onContactClick = { contact ->
+                            showContactPicker = false
+                            openChatByNumber(contact.number, contact.name)
+                        }
+                    )
                 }
             }
         }
     }
 }
 }
+
+@Composable
+private fun RowScope.ExpressiveNavigationItems(
+    selectedTab: SmsTab,
+    onTabSelected: (SmsTab) -> Unit,
+    unreadCount: Int,
+    colors: org.openui.sms.ui.theme.AppCustomColors
+) {
+    val conversationsLabel = stringResource(SmsTab.CONVERSATIONS.titleRes)
+    val contactsLabel = stringResource(SmsTab.CONTACTS.titleRes)
+    NavigationBarItem(
+        selected = selectedTab == SmsTab.CONVERSATIONS,
+        onClick = { onTabSelected(SmsTab.CONVERSATIONS) },
+        icon = {
+            BadgedBox(
+                badge = {
+                    if (unreadCount > 0) {
+                        Badge(containerColor = OpenUIUnreadBlue) {
+                            Text(unreadCount.toString(), color = Color.White)
+                        }
+                    }
+                }
+            ) {
+                Icon(Icons.Rounded.ChatBubble, contentDescription = null)
+            }
+        },
+        label = { Text(conversationsLabel) },
+        colors = NavigationBarItemDefaults.colors(
+            indicatorColor = colors.cardElevated,
+            selectedIconColor = colors.primaryBrand,
+            selectedTextColor = colors.primaryBrand,
+            unselectedIconColor = colors.textSecondary,
+            unselectedTextColor = colors.textSecondary
+        )
+    )
+    NavigationBarItem(
+        selected = selectedTab == SmsTab.CONTACTS,
+        onClick = { onTabSelected(SmsTab.CONTACTS) },
+        icon = {
+            Icon(Icons.Rounded.Person, contentDescription = null)
+        },
+        label = { Text(contactsLabel) },
+        colors = NavigationBarItemDefaults.colors(
+            indicatorColor = colors.cardElevated,
+            selectedIconColor = colors.primaryBrand,
+            selectedTextColor = colors.primaryBrand,
+            unselectedIconColor = colors.textSecondary,
+            unselectedTextColor = colors.textSecondary
+        )
+    )
+}
+

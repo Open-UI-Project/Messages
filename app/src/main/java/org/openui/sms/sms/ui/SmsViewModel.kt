@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -139,6 +140,47 @@ class SmsViewModel(private val repository: SmsRepository) : ViewModel() {
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val searchConversations: StateFlow<List<SmsConversation>> = combine(
+        conversations,
+        _searchQuery
+    ) { list, query ->
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) {
+            emptyList()
+        } else {
+            list.filter {
+                it.title.lowercase().contains(q) ||
+                    it.snippet.lowercase().contains(q) ||
+                    it.address.lowercase().contains(q)
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val searchMessageResults: StateFlow<List<SmsMessage>> = combine(
+        _searchQuery,
+        _permissionStatus
+    ) { query, status -> query to status }
+        .flatMapLatest { (query, status) ->
+            if (query.isBlank() || status != PermissionStatus.GRANTED) {
+                flowOf(emptyList())
+            } else {
+                flow {
+                    emit(repository.searchMessages(query))
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val activeThreadMessages: StateFlow<List<SmsMessage>> =

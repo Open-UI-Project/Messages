@@ -14,7 +14,7 @@
     <string name="about_title">Mensajes</string>
     <string name="about_subtitle_prefix">Una aplicación de </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Código abierto</string>
+    <string name="about_badge">v2.0.3 • Código abierto</string>
     <string name="settings_title">Ajustes</string>
     <string name="ghost_mode_title">Modo fantasma</string>
     <string name="ghost_mode_subtitle">Leer mensajes sin marcarlos como leídos</string>
@@ -122,7 +122,7 @@
     <string name="call_duration_sec">%1$d s</string>
     <string name="about_app_name">Contactos</string>
     <string name="about_subtitle">Una app de Open UI Project</string>
-    <string name="about_version_tag">v2.0.2 • Código abierto</string>
+    <string name="about_version_tag">v2.0.3 • Código abierto</string>
     <string name="about_goal">Nuestro objetivo es crear una aplicación de contactos gratuita, moderna y de código abierto inspirada en la elegancia de One UI, sin limitaciones propietarias.</string>
     <string name="about_privacy">La app es de código abierto, totalmente libre de telemetría y rastreo, y se desarrolla de forma transparente con la comunidad. ¡Únete!</string>
     <string name="about_tagline">Contactos — libertad, apertura y comodidad en una sola app. 💙</string>

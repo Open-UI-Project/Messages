@@ -11,11 +11,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -40,8 +43,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,10 +55,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -66,7 +69,9 @@ import org.openui.sms.data.AppSettings
 import org.openui.sms.sms.model.MessageBoxType
 import org.openui.sms.sms.model.SmsMessage
 import org.openui.sms.ui.theme.AppTheme
+import org.openui.sms.ui.theme.GlassSurface
 import org.openui.sms.ui.theme.OpenUIAvatarGrey
+import org.openui.sms.ui.theme.rememberGlassEnabled
 
 private val EmojisList = listOf("😊", "👍", "❤️", "😂", "🔥", "🙏", "🎉", "👋", "🥳", "💡", "📱", "🤣", "🙌", "⭐")
 
@@ -133,104 +138,35 @@ fun SmsThreadScreen(
         }
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+    var didInitialScroll by remember(title) { mutableStateOf(false) }
+
+    LaunchedEffect(threadItems.size) {
+        if (threadItems.isNotEmpty()) {
+            // Last message sits at index threadItems.size because of the top spacer item.
+            val lastIndex = threadItems.size
+            if (didInitialScroll) {
+                listState.animateScrollToItem(lastIndex)
+            } else {
+                listState.scrollToItem(lastIndex)
+                didInitialScroll = true
+            }
         }
     }
 
-    Column(
+    val blurEnabled = rememberGlassEnabled()
+
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(if (isWallpaperActive) Color.Transparent else colors.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .imePadding()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (isWallpaperActive) colors.surface.copy(alpha = 0.88f) else colors.surface)
-                .padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        tint = colors.textPrimary
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                !contactPhotoUri.isNullOrBlank() -> Color.Transparent
-                                colors.isExpressive -> MaterialTheme.colorScheme.primaryContainer
-                                else -> OpenUIAvatarGrey
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!contactPhotoUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = contactPhotoUri,
-                            contentDescription = title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else if (colors.isExpressive && initial.isNotBlank()) {
-                        Text(
-                            text = initial,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = if (colors.isExpressive) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                Color.White.copy(alpha = 0.9f)
-                            },
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    color = colors.textPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            IconButton(onClick = onDeleteThreadClick) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = null,
-                    tint = colors.textSecondary
-                )
-            }
-        }
-
         LazyColumn(
             state = listState,
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(top = 112.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "top_spacer", contentType = "spacer") {
@@ -283,104 +219,248 @@ fun SmsThreadScreen(
             }
         }
 
-        if (showEmojiPicker) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface)
-                    .padding(vertical = 8.dp)
+        // Floating (liquid glass) top controls: back, contact, delete
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassSurface(
+                modifier = Modifier.size(46.dp),
+                shape = CircleShape,
+                blurEnabled = blurEnabled
             ) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        tint = colors.textPrimary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            GlassSurface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = RoundedCornerShape(23.dp),
+                blurEnabled = blurEnabled,
+                contentPadding = PaddingValues(horizontal = 8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(EmojisList) { emoji ->
-                        Text(
-                            text = emoji,
-                            fontSize = 24.sp,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { inputText += emoji }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    !contactPhotoUri.isNullOrBlank() -> Color.Transparent
+                                    colors.isExpressive -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> OpenUIAvatarGrey
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!contactPhotoUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = contactPhotoUri,
+                                contentDescription = title,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else if (colors.isExpressive && initial.isNotBlank()) {
+                            Text(
+                                text = initial,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = null,
+                                tint = if (colors.isExpressive) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    Color.White.copy(alpha = 0.9f)
+                                },
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = title,
+                        color = colors.textPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            GlassSurface(
+                modifier = Modifier.size(46.dp),
+                shape = CircleShape,
+                blurEnabled = blurEnabled
+            ) {
+                IconButton(onClick = onDeleteThreadClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = null,
+                        tint = colors.textSecondary
+                    )
                 }
             }
         }
 
-        Row(
+        // Floating (liquid glass) bottom controls: emoji picker, input field, send
+        Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(if (isWallpaperActive) colors.surface.copy(alpha = 0.90f) else colors.surface)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .navigationBarsPadding()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OutlinedTextField(
-                value = inputText,
-                onValueChange = { inputText = it },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.contacts_message),
-                        color = colors.textSecondary,
-                        fontSize = 15.sp
-                    )
-                },
-                singleLine = false,
-                maxLines = 4,
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showEmojiPicker) {
+                GlassSurface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    blurEnabled = blurEnabled
+                ) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(EmojisList) { emoji ->
+                            Text(
+                                text = emoji,
+                                fontSize = 22.sp,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { inputText += emoji }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                GlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    blurEnabled = blurEnabled,
+                    contentPadding = PaddingValues(start = 16.dp, end = 4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (inputText.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.contacts_message),
+                                    color = colors.textSecondary,
+                                    fontSize = 15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                            }
+                            BasicTextField(
+                                value = inputText,
+                                onValueChange = { inputText = it },
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    color = colors.textPrimary,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                cursorBrush = SolidColor(colors.primaryBrand),
+                                maxLines = 4,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp)
+                            )
+                        }
                         IconButton(
                             onClick = { showEmojiPicker = !showEmojiPicker },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.SentimentSatisfied,
                                 contentDescription = null,
                                 tint = if (showEmojiPicker) colors.primaryBrand else colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                         }
                     }
-                },
-                shape = RoundedCornerShape(24.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary,
-                    focusedBorderColor = colors.card,
-                    unfocusedBorderColor = colors.card,
-                    focusedContainerColor = colors.card,
-                    unfocusedContainerColor = colors.card
-                ),
-                modifier = Modifier.weight(1f)
-            )
+                }
 
-            Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (inputText.isNotBlank()) colors.primaryBrand else colors.card
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                IconButton(
-                    onClick = {
-                        if (inputText.isNotBlank()) {
-                            prefs.edit().remove(draftKey).apply()
-                            onSendClick(inputText)
-                            inputText = ""
-                            showEmojiPicker = false
-                        }
+                val sendAction: () -> Unit = {
+                    if (inputText.isNotBlank()) {
+                        prefs.edit().remove(draftKey).apply()
+                        onSendClick(inputText)
+                        inputText = ""
+                        showEmojiPicker = false
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(R.string.new_sms_send),
-                        tint = if (inputText.isNotBlank()) colors.onAccent else colors.textSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                }
+
+                if (inputText.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.primaryBrand)
+                            .clickable(onClick = sendAction),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = stringResource(R.string.new_sms_send),
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                } else {
+                    GlassSurface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable(onClick = sendAction),
+                        shape = CircleShape,
+                        blurEnabled = blurEnabled
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = stringResource(R.string.new_sms_send),
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                 }
             }
         }

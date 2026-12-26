@@ -850,8 +850,7 @@ fun SmsContactsScreen(
 
                 if (showSettingsDialog) {
                     SettingsDialog(
-                        onDismissRequest = { showSettingsDialog = false },
-                        onAboutClick = { showAboutDialog = true }
+                        onDismissRequest = { showSettingsDialog = false }
                     )
                 }
 

@@ -8,4 +8,9 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="ic_launcher_background">#3890FD</color>
+    <color name="ic_launcher_miku_background">#FF0FAFA5</color>
+    <color name="ic_launcher_marin_background">#FFFCD0DE</color>
+    <color name="ic_launcher_expressive_background">#FF6A4A9E</color>
+    <color name="ic_launcher_minecraft_background">#FF83502B</color>
+    <color name="ic_launcher_sakura_background">#FF51243C</color>
 </resources>

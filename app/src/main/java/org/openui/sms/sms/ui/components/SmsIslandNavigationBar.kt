@@ -10,10 +10,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -47,8 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.openui.sms.sms.ui.model.SmsTab
-import org.openui.sms.ui.theme.OpenUIOrangeBadge
-import org.openui.sms.ui.theme.OpenUIPillBackground
+import org.openui.sms.ui.theme.AppTheme
+import org.openui.sms.ui.theme.GlassSurface
+import org.openui.sms.ui.theme.OpenUIUnreadBlue
+import org.openui.sms.ui.theme.rememberGlassEnabled
+
+/** Translucent background shared by the island navigation bar and its FAB. */
+val SmsIslandBackground = Color(0x9926262B)
 
 @Composable
 fun SmsIslandNavigationBar(
@@ -58,6 +65,7 @@ fun SmsIslandNavigationBar(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(30.dp)
+    val blurEnabled = rememberGlassEnabled()
 
     Box(
         modifier = modifier
@@ -66,34 +74,38 @@ fun SmsIslandNavigationBar(
             .padding(bottom = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        GlassSurface(
             modifier = Modifier
                 .shadow(elevation = 16.dp, shape = shape, clip = false)
                 .widthIn(min = 200.dp, max = 220.dp)
-                .height(58.dp)
-                .clip(shape)
-                .background(color = Color(0x9926262B))
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+                .height(58.dp),
+            shape = shape,
+            blurEnabled = blurEnabled,
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
         ) {
-            SmsIslandTabItem(
-                title = stringResource(id = SmsTab.CONVERSATIONS.titleRes),
-                icon = Icons.Rounded.ChatBubble,
-                isSelected = selectedTab == SmsTab.CONVERSATIONS,
-                onClick = { onTabSelected(SmsTab.CONVERSATIONS) },
-                badgeCount = totalUnreadCount,
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SmsIslandTabItem(
+                    title = stringResource(id = SmsTab.CONVERSATIONS.titleRes),
+                    icon = Icons.Rounded.ChatBubble,
+                    isSelected = selectedTab == SmsTab.CONVERSATIONS,
+                    onClick = { onTabSelected(SmsTab.CONVERSATIONS) },
+                    badgeCount = totalUnreadCount,
+                    modifier = Modifier.weight(1f)
+                )
 
-            SmsIslandTabItem(
-                title = stringResource(id = SmsTab.CONTACTS.titleRes),
-                icon = Icons.Rounded.Person,
-                isSelected = selectedTab == SmsTab.CONTACTS,
-                onClick = { onTabSelected(SmsTab.CONTACTS) },
-                badgeCount = 0,
-                modifier = Modifier.weight(1f)
-            )
+                SmsIslandTabItem(
+                    title = stringResource(id = SmsTab.CONTACTS.titleRes),
+                    icon = Icons.Rounded.Person,
+                    isSelected = selectedTab == SmsTab.CONTACTS,
+                    onClick = { onTabSelected(SmsTab.CONTACTS) },
+                    badgeCount = 0,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -109,14 +121,23 @@ private fun SmsIslandTabItem(
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
+    val colors = AppTheme.colors
 
     val pillColor by animateColorAsState(
-        targetValue = if (isSelected) Color(0xFF383840) else Color.Transparent,
+        targetValue = if (isSelected) {
+            if (colors.isExpressive) colors.cardElevated else Color(0xFF383840)
+        } else {
+            Color.Transparent
+        },
         label = "pillColor"
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color(0xFF9E9E9E),
+        targetValue = if (isSelected) {
+            if (colors.isExpressive) colors.textPrimary else Color.White
+        } else {
+            if (colors.isExpressive) colors.textSecondary else Color(0xFF9E9E9E)
+        },
         label = "contentColor"
     )
 
@@ -162,7 +183,7 @@ private fun SmsIslandTabItem(
                         modifier = Modifier
                             .offset(x = 14.dp, y = (-6).dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(OpenUIOrangeBadge)
+                            .background(OpenUIUnreadBlue)
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
                     ) {

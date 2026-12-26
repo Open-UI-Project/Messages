@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import org.openui.sms.sms.model.SmsConversation
 import org.openui.sms.ui.theme.OpenUICardBackground
-import org.openui.sms.ui.theme.OpenUIOrangeBadge
+import org.openui.sms.ui.theme.OpenUIUnreadBlue
 import org.openui.sms.ui.theme.OpenUISurface
 import org.openui.sms.ui.theme.OpenUITextSecondary
 
@@ -82,9 +82,9 @@ fun CreateGroupDialog(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = OpenUIOrangeBadge,
+                        focusedBorderColor = OpenUIUnreadBlue,
                         unfocusedBorderColor = OpenUICardBackground,
-                        focusedLabelColor = OpenUIOrangeBadge,
+                        focusedLabelColor = OpenUIUnreadBlue,
                         unfocusedLabelColor = OpenUITextSecondary
                     ),
                     modifier = Modifier.fillMaxWidth()
@@ -130,7 +130,7 @@ fun CreateGroupDialog(
                                     }
                                 },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = OpenUIOrangeBadge,
+                                    checkedColor = OpenUIUnreadBlue,
                                     uncheckedColor = OpenUITextSecondary
                                 )
                             )
@@ -178,7 +178,7 @@ fun CreateGroupDialog(
                         },
                         enabled = groupName.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = OpenUIOrangeBadge,
+                            containerColor = OpenUIUnreadBlue,
                             disabledContainerColor = OpenUICardBackground
                         ),
                         shape = RoundedCornerShape(12.dp)

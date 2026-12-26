@@ -2,6 +2,7 @@ package org.openui.sms.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,11 +10,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.openui.sms.data.AppSettings
+import java.io.File
 
 data class AppCustomColors(
     val background: Color,
@@ -93,6 +100,29 @@ private val OpenUILightColorScheme = lightColorScheme(
     outline = OpenUILightDivider
 )
 
+/** Maps a Material color scheme onto the app palette (used by Monet / custom seed colors). */
+private fun appColorsFromScheme(
+    scheme: ColorScheme,
+    isDark: Boolean,
+    isExpressive: Boolean
+): AppCustomColors = AppCustomColors(
+    background = scheme.background,
+    surface = scheme.surface,
+    card = scheme.surfaceVariant,
+    cardElevated = scheme.secondaryContainer,
+    divider = scheme.outlineVariant,
+    textPrimary = scheme.onSurface,
+    textSecondary = scheme.onSurfaceVariant,
+    textMuted = scheme.onSurfaceVariant.copy(alpha = 0.72f),
+    primaryBrand = scheme.primary,
+    onAccent = scheme.onPrimary,
+    dialerGreen = scheme.tertiary,
+    actionRed = scheme.error,
+    incomingBubble = scheme.surfaceVariant,
+    isDark = isDark,
+    isExpressive = isExpressive
+)
+
 @Composable
 fun MyApplicationTheme(
     content: @Composable () -> Unit
@@ -111,31 +141,33 @@ fun MyApplicationTheme(
     }
 
     val isExpressive = designStyle == AppSettings.STYLE_MATERIAL3_EXPRESSIVE
+    val monetOn = monetEnabled ?: isExpressive
 
-    val expressiveScheme = rememberMonetColorScheme(isDark = isDark, enabled = monetEnabled)
+    val fontPath by appSettings.fontPath.collectAsState()
+    val customFontFamily by produceState<FontFamily?>(initialValue = null, key1 = fontPath) {
+        value = withContext(Dispatchers.IO) { loadFontFamily(fontPath) }
+    }
+
+    val baseTypography = if (isExpressive) ExpressiveTypography else Typography
+    val typography = remember(baseTypography, customFontFamily) {
+        val family = customFontFamily
+        if (family != null) baseTypography.withFontFamily(family) else baseTypography
+    }
+
+    val seedColor by appSettings.seedColor.collectAsState()
+    val expressiveScheme = rememberMonetColorScheme(isDark = isDark, enabled = monetOn, seed = seedColor)
+    val useSchemeColors = isExpressive || monetOn || seedColor != null
     val colorScheme = when {
-        isExpressive -> expressiveScheme
+        useSchemeColors -> expressiveScheme
         isDark -> OpenUIDarkColorScheme
         else -> OpenUILightColorScheme
     }
 
-    val appColors = if (isExpressive) {
-        AppCustomColors(
-            background = expressiveScheme.background,
-            surface = expressiveScheme.surface,
-            card = expressiveScheme.surfaceVariant,
-            cardElevated = expressiveScheme.secondaryContainer,
-            divider = expressiveScheme.outlineVariant,
-            textPrimary = expressiveScheme.onSurface,
-            textSecondary = expressiveScheme.onSurfaceVariant,
-            textMuted = expressiveScheme.onSurfaceVariant.copy(alpha = 0.72f),
-            primaryBrand = expressiveScheme.primary,
-            onAccent = expressiveScheme.onPrimary,
-            dialerGreen = expressiveScheme.tertiary,
-            actionRed = expressiveScheme.error,
-            incomingBubble = expressiveScheme.surfaceVariant,
+    val appColors = if (useSchemeColors) {
+        appColorsFromScheme(
+            scheme = expressiveScheme,
             isDark = isDark,
-            isExpressive = true
+            isExpressive = isExpressive
         )
     } else {
         if (isDark) {
@@ -180,8 +212,21 @@ fun MyApplicationTheme(
     CompositionLocalProvider(LocalAppColors provides appColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = if (isExpressive) ExpressiveTypography else Typography,
+            typography = typography,
             content = content
         )
+    }
+}
+
+/** Loads a user-provided font file (.ttf/.otf) from the app storage. */
+private fun loadFontFamily(path: String?): FontFamily? {
+    if (path.isNullOrBlank()) return null
+    return try {
+        val file = File(path)
+        if (!file.exists() || file.length() == 0L) return null
+        FontFamily(Font(file = file))
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
     }
 }

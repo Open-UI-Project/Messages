@@ -14,7 +14,7 @@
     <string name="about_title">Повідомлення</string>
     <string name="about_subtitle_prefix">Застосунок від </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Відкритий код</string>
+    <string name="about_badge">v2.0.3 • Відкритий код</string>
     <string name="settings_title">Налаштування</string>
     <string name="ghost_mode_title">Режим привида</string>
     <string name="ghost_mode_subtitle">Читати повідомлення без позначки про прочитання</string>
@@ -122,7 +122,7 @@
     <string name="call_duration_sec">%1$d с</string>
     <string name="about_app_name">Контакти</string>
     <string name="about_subtitle">Застосунок Open UI Project</string>
-    <string name="about_version_tag">v2.0.2 • Відкритий код</string>
+    <string name="about_version_tag">v2.0.3 • Відкритий код</string>
     <string name="about_goal">Наша мета — створити безкоштовний, сучасний застосунок для контактів з відкритим кодом, натхненний елегантністю One UI, без пропрієтарних обмежень.</string>
     <string name="about_privacy">Застосунок має відкритий код, повністю позбавлений телеметрії та відстеження, і розробляється прозоро зі спільнотою. Долучайтеся!</string>
     <string name="about_tagline">Контакти — свобода, відкритість і зручність в одному застосунку. 💙</string>

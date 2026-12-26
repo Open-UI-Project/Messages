@@ -14,7 +14,7 @@
     <string name="about_title">Сообщения</string>
     <string name="about_subtitle_prefix">Приложение от </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Открытый исходный код</string>
+    <string name="about_badge">v2.0.3 • Открытый исходный код</string>
     <string name="settings_title">Настройки</string>
     <string name="ghost_mode_title">Режим Призрака</string>
     <string name="ghost_mode_subtitle">Чтение сообщений без отметки о прочтении</string>
@@ -126,7 +126,7 @@
     <!-- About Dialog -->
     <string name="about_app_name">Контакты</string>
     <string name="about_subtitle">Приложение от Open UI Project</string>
-    <string name="about_version_tag">v2.0.2 • Открытый исходный код</string>
+    <string name="about_version_tag">v2.0.3 • Открытый исходный код</string>
     <string name="about_goal">Наша цель — создать бесплатное, открытое и современное приложение для управления контактами, вдохновлённое удобством One UI, но без проприетарных ограничений.</string>
     <string name="about_privacy">Приложение имеет открытый исходный код, полностью лишено телеметрии и сбора данных, и разрабатывается прозрачно вместе с сообществом. Присоединяйтесь к разработке!</string>
     <string name="about_tagline">Контакты — свобода, открытость и удобство в одном приложении. 💙</string>
@@ -202,4 +202,38 @@
     <string name="crop_dialog_subtitle">Перемещайте и масштабируйте для выбора области обоев</string>
     <string name="crop_dialog_apply">Установить фрагмент</string>
     <string name="crop_dialog_cancel">Отмена</string>
+    <string name="settings_font_title">Свой шрифт</string>
+    <string name="settings_font_not_set">Системный шрифт</string>
+    <string name="settings_font_choose_btn">Выбрать файл шрифта</string>
+    <string name="settings_font_remove_btn">Сбросить шрифт</string>
+    <string name="settings_font_loaded_toast">Шрифт применён</string>
+    <string name="settings_font_error_toast">Не удалось загрузить файл шрифта</string>
+    <string name="settings_font_removed_toast">Шрифт сброшен</string>
+    <string name="settings_font_section">Шрифт</string>
+    <string name="settings_font_subtitle">Выберите файл .ttf или .otf из памяти устройства</string>
+    <string name="settings_app_icon_title">Иконка приложения</string>
+    <string name="settings_app_icon_section">Иконка приложения</string>
+    <string name="settings_app_icon_not_set">OpenUI</string>
+    <string name="settings_app_icon_applied_toast">Иконка приложения изменена</string>
+    <string name="app_icon_default">OpenUI</string>
+    <string name="app_icon_miku">Hatsune Miku</string>
+    <string name="app_icon_marin">Kitagawa Marin</string>
+    <string name="app_icon_expressive">Material 3 Expressive</string>
+    <string name="app_icon_minecraft">Minecraft</string>
+    <string name="app_icon_sakura">Minecraft Sakura</string>
+    <string name="search_screen_placeholder">Поиск по сообщениям и контактам…</string>
+    <string name="search_recent_contacts">Недавние контакты</string>
+    <string name="search_section_contacts">Контакты</string>
+    <string name="search_section_chats">Чаты</string>
+    <string name="search_section_messages">Сообщения</string>
+    <string name="search_nothing_found">Ничего не найдено</string>
+    <string name="contact_picker_title">Все контакты</string>
+    <string name="contact_picker_empty">Список контактов пуст</string>
+    <string name="settings_effects_section">Эффекты</string>
+    <string name="settings_blur_title">Размытие (Liquid Glass)</string>
+    <string name="settings_blur_subtitle">Полупрозрачные плавающие панели с блюром</string>
+    <string name="settings_floating_nav_title">Плавающая панель</string>
+    <string name="settings_floating_nav_subtitle">Нижняя панель в виде плавающей таблетки</string>
+    <string name="settings_accent_title">Цвет акцента</string>
+    <string name="settings_accent_reset">Вернуть стандартные цвета</string>
 </resources>

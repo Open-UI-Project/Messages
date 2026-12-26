@@ -19,6 +19,7 @@ val OpenUILightTextSecondary = Color(0xFF6C6C70)
 val OpenUILightIncomingBubble = Color(0xFFE9E9EB)
 
 val OpenUIOrangeBadge = Color(0xFFFF6E2E)
+val OpenUIUnreadBlue = Color(0xFF3FA9F5)
 val OpenUIBlueBubble = Color(0xFF2548A8)
 val OpenUIIncomingBubble = Color(0xFF242429)
 

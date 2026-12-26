@@ -14,7 +14,7 @@
     <string name="about_title">Messages</string>
     <string name="about_subtitle_prefix">An application from the </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Open Source</string>
+    <string name="about_badge">v2.0.3 • Open Source</string>
     <string name="settings_title">Settings</string>
     <string name="ghost_mode_title">Ghost Mode</string>
     <string name="ghost_mode_subtitle">Read messages without marking them as read</string>
@@ -125,7 +125,7 @@
     <!-- About Dialog -->
     <string name="about_app_name">Contacts</string>
     <string name="about_subtitle">An Open UI Project App</string>
-    <string name="about_version_tag">v2.0.2 • Open Source</string>
+    <string name="about_version_tag">v2.0.3 • Open Source</string>
     <string name="about_goal">Our goal is to create a free, modern, open-source contacts application inspired by the elegance of One UI, without proprietary limitations.</string>
     <string name="about_privacy">The app is open-source, completely free of telemetry and data tracking, and developed transparently with the community. Join development!</string>
     <string name="about_tagline">Contacts — freedom, openness, and convenience in one app. 💙</string>
@@ -202,4 +202,38 @@
     <string name="crop_dialog_subtitle">Drag and pinch to adjust the wallpaper area</string>
     <string name="crop_dialog_apply">Set Frame</string>
     <string name="crop_dialog_cancel">Cancel</string>
+    <string name="settings_font_title">Custom Font</string>
+    <string name="settings_font_not_set">System default font</string>
+    <string name="settings_font_choose_btn">Choose font file</string>
+    <string name="settings_font_remove_btn">Reset font</string>
+    <string name="settings_font_loaded_toast">Font applied</string>
+    <string name="settings_font_error_toast">Failed to load the font file</string>
+    <string name="settings_font_removed_toast">Font reset</string>
+    <string name="settings_font_section">Font</string>
+    <string name="settings_font_subtitle">Pick a .ttf or .otf file from your device</string>
+    <string name="settings_app_icon_title">App icon</string>
+    <string name="settings_app_icon_section">App Icon</string>
+    <string name="settings_app_icon_not_set">OpenUI</string>
+    <string name="settings_app_icon_applied_toast">App icon changed</string>
+    <string name="app_icon_default">OpenUI</string>
+    <string name="app_icon_miku">Hatsune Miku</string>
+    <string name="app_icon_marin">Kitagawa Marin</string>
+    <string name="app_icon_expressive">Material 3 Expressive</string>
+    <string name="app_icon_minecraft">Minecraft</string>
+    <string name="app_icon_sakura">Minecraft Sakura</string>
+    <string name="search_screen_placeholder">Search messages and contacts…</string>
+    <string name="search_recent_contacts">Recent contacts</string>
+    <string name="search_section_contacts">Contacts</string>
+    <string name="search_section_chats">Chats</string>
+    <string name="search_section_messages">Messages</string>
+    <string name="search_nothing_found">Nothing found</string>
+    <string name="contact_picker_title">All contacts</string>
+    <string name="contact_picker_empty">Contact list is empty</string>
+    <string name="settings_effects_section">Effects</string>
+    <string name="settings_blur_title">Blur (Liquid Glass)</string>
+    <string name="settings_blur_subtitle">Translucent floating panels with blur</string>
+    <string name="settings_floating_nav_title">Floating panel</string>
+    <string name="settings_floating_nav_subtitle">Turn the bottom bar into a floating pill</string>
+    <string name="settings_accent_title">Accent color</string>
+    <string name="settings_accent_reset">Restore default colors</string>
 </resources>

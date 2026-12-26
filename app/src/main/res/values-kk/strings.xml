@@ -14,7 +14,7 @@
     <string name="about_title">Хабарламалар</string>
     <string name="about_subtitle_prefix">Қолданба: </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Ашық код</string>
+    <string name="about_badge">v2.0.3 • Ашық код</string>
     <string name="settings_title">Параметрлер</string>
     <string name="ghost_mode_title">Елес режимі</string>
     <string name="ghost_mode_subtitle">Хабарламаларды оқылды деп белгілемей оқу</string>
@@ -122,7 +122,7 @@
     <string name="call_duration_sec">%1$d сек</string>
     <string name="about_app_name">Контактылар</string>
     <string name="about_subtitle">Open UI Project қолданбасы</string>
-    <string name="about_version_tag">v2.0.2 • Ашық код</string>
+    <string name="about_version_tag">v2.0.3 • Ашық код</string>
     <string name="about_goal">Біздің мақсатымыз — One UI әсемдігінен шабыттанған, меншікті шектеулерсіз тегін, заманауи және ашық кодты контактілер қолданбасын жасау.</string>
     <string name="about_privacy">Қолданба ашық кодты, телеметрия мен дерек бақылаудан толық ада, қауымдастықпен ашық әзірленеді. Қосылыңыз!</string>
     <string name="about_tagline">Контактылар — бостандық, ашықтық және ыңғайлылық бір қолданбада. 💙</string>

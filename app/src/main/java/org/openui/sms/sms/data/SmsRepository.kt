@@ -57,6 +57,7 @@ interface SmsRepository {
     suspend fun resolveContactName(phoneNumber: String): String?
     suspend fun getAllContacts(): List<ContactItem>
     suspend fun getCallLogsForNumber(phoneNumber: String): List<CallLogItem>
+    suspend fun searchMessages(query: String): List<SmsMessage>
 }
 
 class DefaultSmsRepository(private val context: Context) : SmsRepository {
@@ -109,13 +110,35 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
                 true,
                 observer
             )
+            contentResolver.registerContentObserver(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                true,
+                observer
+            )
+            contentResolver.registerContentObserver(
+                Telephony.Sms.Sent.CONTENT_URI,
+                true,
+                observer
+            )
             trySend(loadMessagesForThreadInternal(threadId))
         } catch (e: SecurityException) {
             Log.e(TAG, "READ_SMS permission not granted yet", e)
             trySend(emptyList())
         }
 
+        // A freshly delivered message can be written to the SMS provider a moment after the
+        // chat screen is opened (and its content-observer notification may be dispatched
+        // before we registered). Re-read a few times shortly after opening the thread so
+        // that the newest message is never missing until the screen is reopened.
+        val refreshJob = launch(Dispatchers.IO) {
+            for (delayMs in listOf(150L, 400L, 900L)) {
+                delay(delayMs)
+                trySend(loadMessagesForThreadInternal(threadId))
+            }
+        }
+
         awaitClose {
+            refreshJob.cancel()
             try {
                 contentResolver.unregisterContentObserver(observer)
             } catch (ignored: Exception) {}
@@ -717,6 +740,58 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
         ContactManager.getAllContacts(context)
     }
 
+    override suspend fun searchMessages(query: String): List<SmsMessage> = withContext(Dispatchers.IO) {
+        val results = ArrayList<SmsMessage>()
+        val q = query.trim()
+        if (q.isEmpty()) return@withContext results
+        try {
+            contentResolver.query(
+                Telephony.Sms.CONTENT_URI,
+                null,
+                "${Telephony.Sms.BODY} LIKE ?",
+                arrayOf("%$q%"),
+                "${Telephony.Sms.DATE} DESC"
+            )?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(Telephony.Sms._ID)
+                val threadIdx = cursor.getColumnIndex(Telephony.Sms.THREAD_ID)
+                val addressIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+                val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
+                val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
+                val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
+                val typeIdx = cursor.getColumnIndex(Telephony.Sms.TYPE)
+
+                while (cursor.moveToNext() && results.size < SEARCH_LIMIT) {
+                    val address = if (addressIdx != -1) cursor.getString(addressIdx) ?: "" else ""
+                    val contactInfo = resolveContactInfoSync(address)
+                    val typeInt = if (typeIdx != -1) cursor.getInt(typeIdx) else Telephony.Sms.MESSAGE_TYPE_INBOX
+                    val type = when (typeInt) {
+                        Telephony.Sms.MESSAGE_TYPE_INBOX -> MessageBoxType.INBOX
+                        Telephony.Sms.MESSAGE_TYPE_SENT -> MessageBoxType.SENT
+                        Telephony.Sms.MESSAGE_TYPE_OUTBOX -> MessageBoxType.OUTBOX
+                        Telephony.Sms.MESSAGE_TYPE_FAILED -> MessageBoxType.FAILED
+                        else -> MessageBoxType.UNKNOWN
+                    }
+                    results.add(
+                        SmsMessage(
+                            id = if (idIdx != -1) cursor.getLong(idIdx) else 0L,
+                            threadId = if (threadIdx != -1) cursor.getLong(threadIdx) else 0L,
+                            address = address,
+                            contactName = contactInfo.name,
+                            body = if (bodyIdx != -1) cursor.getString(bodyIdx) ?: "" else "",
+                            timestamp = if (dateIdx != -1) cursor.getLong(dateIdx) else 0L,
+                            isRead = if (readIdx != -1) cursor.getInt(readIdx) == 1 else true,
+                            boxType = type,
+                            photoUri = contactInfo.photoUri
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error searching messages", e)
+        }
+        results
+    }
+
     private class SmsConversationBuilder(
         val threadId: Long,
         var address: String,
@@ -734,6 +809,7 @@ class DefaultSmsRepository(private val context: Context) : SmsRepository {
     companion object {
         private const val TAG = "DefaultSmsRepository"
         private const val SEND_TIMEOUT_MS = 30_000L
+        private const val SEARCH_LIMIT = 60
         private val contactInfoCache = LruCache<String, ResolvedContactInfo>(300)
     }
 }

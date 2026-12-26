@@ -164,18 +164,25 @@ object MonetEngine {
 
 /**
  * Remembers a Material You color scheme and recomputes it off the main thread.
- * When [enabled] is false the calm brand-blue fallback palette is used.
+ * When [enabled] is false the palette is built from [seed] (or the default brand blue),
+ * so a custom accent color keeps working without Monet.
  */
 @Composable
-fun rememberMonetColorScheme(isDark: Boolean, enabled: Boolean): ColorScheme {
+fun rememberMonetColorScheme(
+    isDark: Boolean,
+    enabled: Boolean,
+    seed: Int? = null
+): ColorScheme {
     val context = LocalContext.current
-    val fallback = remember(isDark) {
-        MonetEngine.schemeFromSeed(MonetEngine.DEFAULT_SEED, isDark)
+    val fallbackSeed = seed ?: MonetEngine.DEFAULT_SEED
+    val fallback = remember(isDark, fallbackSeed) {
+        MonetEngine.schemeFromSeed(fallbackSeed, isDark)
     }
     val scheme by produceState(
         initialValue = fallback,
         isDark,
         enabled,
+        fallbackSeed,
         context
     ) {
         value = if (enabled) {
@@ -183,7 +190,9 @@ fun rememberMonetColorScheme(isDark: Boolean, enabled: Boolean): ColorScheme {
                 MonetEngine.colorSchemeFor(context, isDark)
             }
         } else {
-            fallback
+            withContext(Dispatchers.Default) {
+                MonetEngine.schemeFromSeed(fallbackSeed, isDark)
+            }
         }
     }
     return scheme

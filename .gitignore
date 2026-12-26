@@ -1,18 +1,89 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-.env
+# ---------------------------------------------------------------------------
+# Gradle / build artifacts
+# ---------------------------------------------------------------------------
+.gradle/
+.kotlin/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Generated Android outputs (APK / AAB / AAR, intermediate dex & resources)
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+app/release/
+app/debug/
+release/
+output-metadata.json
+
+# Lint / test reports
+lint-results*
+/app/build/reports/
+
+# ---------------------------------------------------------------------------
+# Signing keys and secrets (NEVER commit these)
+# ---------------------------------------------------------------------------
+*.jks
+*.keystore
+*.keystore.bak
+*.keystore.*
+*.p12
+*.pem
+*.pfx
+keystore.properties
+signing.properties
+key.properties
+release.keystore.bak
+my-upload-key.jks
 debug.keystore
+.env
+.env.*
+local.properties
+
+# ---------------------------------------------------------------------------
+# IDE / editor
+# ---------------------------------------------------------------------------
+*.iml
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/replstate.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/kotlinc.xml
+.vscode/
+.fleet/
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# OS clutter
+# ---------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ---------------------------------------------------------------------------
+# Logs / temporary files
+# ---------------------------------------------------------------------------
+*.log
+*.tmp
+*.temp
+*.orig
+*.rej

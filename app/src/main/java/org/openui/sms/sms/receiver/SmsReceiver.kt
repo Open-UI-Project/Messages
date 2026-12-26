@@ -92,6 +92,10 @@ class SmsReceiver : BroadcastReceiver() {
                 put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
             }
             context.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)
+            try {
+                context.contentResolver.notifyChange(Telephony.Sms.CONTENT_URI, null)
+            } catch (_: Exception) {
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

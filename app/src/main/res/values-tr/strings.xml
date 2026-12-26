@@ -14,7 +14,7 @@
     <string name="about_title">Mesajlar</string>
     <string name="about_subtitle_prefix">Bir uygulama: </string>
     <string name="about_subtitle_project">Open UI Project</string>
-    <string name="about_badge">v2.0.2 • Açık kaynak</string>
+    <string name="about_badge">v2.0.3 • Açık kaynak</string>
     <string name="settings_title">Ayarlar</string>
     <string name="ghost_mode_title">Hayalet Mod</string>
     <string name="ghost_mode_subtitle">Mesajları okundu işaretlemeden oku</string>
@@ -122,7 +122,7 @@
     <string name="call_duration_sec">%1$d sn</string>
     <string name="about_app_name">Kişiler</string>
     <string name="about_subtitle">Bir Open UI Project uygulaması</string>
-    <string name="about_version_tag">v2.0.2 • Açık kaynak</string>
+    <string name="about_version_tag">v2.0.3 • Açık kaynak</string>
     <string name="about_goal">Amacımız, One UI’ın zarafetinden ilham alan, tescilli kısıtlamalar içermeyen ücretsiz, modern ve açık kaynaklı bir kişi uygulaması oluşturmaktır.</string>
     <string name="about_privacy">Uygulama açık kaynaklıdır, telemetri ve veri takibi içermez, toplulukla şeffaf şekilde geliştirilir. Geliştirmeye katılın!</string>
     <string name="about_tagline">Kişiler — özgürlük, açıklık ve kolaylık tek uygulamada. 💙</string>
